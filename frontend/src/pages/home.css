@@ -1,0 +1,102 @@
+body {
+  margin: 0;
+  font-family: sans-serif;
+  background: #f2f2f2;
+}
+
+.container {
+  width: 100%;
+}
+
+.header-img img {
+  width: 100%;
+}
+
+.main {
+  display: flex;
+  padding: 20px;
+}
+
+.content {
+  width: 70%;
+  background: white;
+  padding: 20px;
+}
+
+.sidebar {
+  width: 30%;
+  padding-left: 10px;
+}
+
+.sidebar img {
+  width: 100%;
+  margin-bottom: 10px;
+}
+
+/* 🔥 เลขใหญ่ = สีแดง */
+.big-number {
+  font-size: 70px;
+  text-align: center;
+  margin: 25px 0;
+  color: #6d0404;
+  font-weight: bold;
+  letter-spacing: 8px;
+}
+
+/* 🔴 ตัวหนังสือทั่วไป = แดง */
+.center {
+  text-align: center;
+  color: #000000;
+}
+
+/* 🖤 หัวข้อ = ดำ */
+h3 {
+  text-align: center;
+  color: #000000;
+}
+
+/* 🎱 ลูกบอล = ขาวเทา */
+.balls {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin: 10px 0;
+}
+
+.ball {
+  width: 45px;
+  height: 45px;
+  background: linear-gradient(145deg, #f0f0f0, #cfcfcf);
+  color: #000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  font-weight: bold;
+  box-shadow: 0 3px 8px rgba(0,0,0,0.2);
+}
+
+/* ตาราง */
+.result-table,
+.history-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 20px;
+}
+
+.result-table td,
+.history-table td,
+.history-table th {
+  border: 1px solid #ccc;
+  padding: 8px;
+  text-align: center;
+}
+
+/* 🔥 footer */
+.footer {
+  background: #8b1414;
+  color: white;
+  text-align: center;
+  padding: 10px;
+  margin-top: 20px;
+}
