@@ -1,0 +1,21 @@
+{
+  "admin": {
+    "username": "admin",
+    "password": "1234"
+  },
+  "current": {
+    "status": "waiting",
+    "number": "00000"
+  },
+  "balls": {
+    "values": [
+      "01",
+      "02",
+      "03",
+      "04"
+    ],
+    "status": "waiting"
+  },
+  "history": [],
+  "schedule": []
+}
