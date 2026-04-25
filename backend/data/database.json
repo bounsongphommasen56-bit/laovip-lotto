@@ -7,15 +7,10 @@
     "status": "waiting",
     "number": "00000"
   },
-  "balls": {
-    "values": [
-      "01",
-      "02",
-      "03",
-      "04"
-    ],
-    "status": "waiting"
-  },
   "history": [],
+  "balls": {
+    "status": "waiting",
+    "values": ["01", "02", "03", "04"]
+  },
   "schedule": []
 }
