@@ -6,126 +6,196 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
-// ✅ path สำหรับ Render
 const DB = __dirname + "/data/database.json";
 
-// ✅ อ่าน DB แบบปลอดภัย
+/* =====================
+   📦 DB
+===================== */
 const readDB = () => {
   try {
     if (!fs.existsSync(DB)) {
       return {
         admin: { username: "admin", password: "1234" },
-        current: { status: "waiting", number: "00000" },
+        current: { status: "waiting", number: "00000", date: "" },
         history: [],
-        balls: { status: "waiting", values: ["01", "02", "03", "04"] },
-        schedule: [],
+        balls: { status: "waiting", values: ["01","02","03","04"] },
+        schedule: []
       };
     }
     return JSON.parse(fs.readFileSync(DB));
-  } catch (e) {
-    console.log("❌ readDB error:", e);
+  } catch {
     return {
       admin: { username: "admin", password: "1234" },
-      current: { status: "waiting", number: "00000" },
+      current: { status: "waiting", number: "00000", date: "" },
       history: [],
-      balls: { status: "waiting", values: ["01", "02", "03", "04"] },
-      schedule: [],
+      balls: { status: "waiting", values: ["01","02","03","04"] },
+      schedule: []
     };
   }
 };
 
-// ✅ เขียน DB แบบกัน crash
 const writeDB = (data) => {
-  try {
-    fs.writeFileSync(DB, JSON.stringify(data, null, 2));
-  } catch (e) {
-    console.log("❌ writeDB error:", e);
-  }
+  fs.writeFileSync(DB, JSON.stringify(data, null, 2));
 };
 
-// =====================
-// 🕒 แปลงเวลา
-// =====================
-function parseTime(timeStr) {
-  const [h, m] = timeStr.split(":");
+/* =====================
+   🕒 TIME
+===================== */
+function getTodayLocal() {
   const now = new Date();
-  return new Date(now.getFullYear(), now.getMonth(), now.getDate(), h, m);
+  const offset = now.getTimezoneOffset() * 60000;
+  const local = new Date(now.getTime() - offset);
+  return local.toISOString().split("T")[0];
 }
 
-// =====================
-// 🎱 random ลูกบอล
-// =====================
+function parseTimeLocal(dateStr, timeStr) {
+  const [y, mo, d] = dateStr.split("-");
+  const [h, m] = timeStr.split(":");
+
+  return new Date(
+    Number(y),
+    Number(mo) - 1,
+    Number(d),
+    Number(h),
+    Number(m),
+    0
+  );
+}
+
+/* =====================
+   🎱 RANDOM
+===================== */
 function randomBall() {
   return Math.floor(Math.random() * 40 + 1)
     .toString()
     .padStart(2, "0");
 }
 
-// =====================
-// 🔥 AUTO SYSTEM
-// =====================
-function checkAndUpdate() {
-  try {
-    const db = readDB();
-    const now = new Date();
-    const today = now.toISOString().split("T")[0];
+/* =====================
+   🔥 CORE SYSTEM
+===================== */
+function runSystem() {
+  const db = readDB();
+  const now = new Date();
+  const today = getTodayLocal();
 
-    const schedule = db.schedule.find((s) => s.date === today);
+  const s = db.schedule.find(x => x.date === today);
 
-    if (!schedule) return;
+  if (!s) {
+    db.current.status = "waiting";
+    db.current.number = "00000";
+    writeDB(db);
+    return;
+  }
 
-    const start = parseTime(schedule.startTime);
-    const end = parseTime(schedule.endTime);
-    const middle = new Date(start.getTime() + (end - start) / 2);
+  const start = parseTimeLocal(s.date, s.startTime);
+  const end = parseTimeLocal(s.date, s.endTime);
+  const middle = new Date(start.getTime() + (end - start) / 2);
 
-    db.current.date = today;
+  db.current.date = today;
 
-    if (now < start) {
-      db.current.status = "waiting";
-      db.current.number = "00000";
-      db.balls.status = "waiting";
-    } else if (now >= start && now < middle) {
-      db.current.status = "ball-running";
-      db.balls.status = "running";
-      db.current.number = "00000";
-      db.balls.values = Array.from({ length: 4 }, () => randomBall());
-    } else if (now >= middle && now < end) {
-      db.current.status = "number-running";
-      db.current.number = Math.floor(Math.random() * 99999)
-        .toString()
-        .padStart(5, "0");
-    } else {
-      db.current.status = "stopped";
-      db.current.number = schedule.number;
-      db.balls.values = schedule.balls;
-      db.balls.status = "stopped";
+  // =====================
+  // BEFORE START
+  // =====================
+  if (now < start) {
+    db.current.status = "waiting";
+    db.current.number = "00000";
+    db.balls.status = "waiting";
+  }
+
+  // =====================
+  // BALL RUNNING
+  // =====================
+  else if (now >= start && now < middle) {
+    db.current.status = "ball-running";
+    db.current.number = "00000";
+    db.balls.status = "running";
+
+    // 🔥 สุ่มเฉพาะตอนนี้เท่านั้น
+    db.balls.values = Array.from({ length: 4 }, () => randomBall());
+  }
+
+  // =====================
+  // BALL STOP → ใช้ของจริงทันที
+  // =====================
+  else if (now >= middle && now < end) {
+    db.current.status = "number-running";
+
+    // 🎱 ลูกบอลหยุด = ของจริงทันที
+    db.balls.values = s.balls;
+    db.balls.status = "stopped";
+
+    // 🎰 เลขยังหมุนต่อ
+    db.current.number = Math.floor(Math.random() * 99999)
+      .toString()
+      .padStart(5, "0");
+  }
+
+  // =====================
+  // FINAL RESULT
+  // =====================
+  else {
+    db.current.status = "stopped";
+
+    // 🔥 เอาค่าที่ตั้งไว้ล่าสุด
+    db.current.number = s.number;
+    db.balls.values = s.balls;
+    db.balls.status = "stopped";
+  }
+
+  writeDB(db);
+}
+
+/* 🔁 RUN */
+setInterval(runSystem, 2000);
+
+/* =====================
+   🧠 SAVE HISTORY (เที่ยงคืน)
+===================== */
+let lastSaved = null;
+
+function saveHistoryAtMidnight() {
+  const db = readDB();
+  const now = new Date();
+
+  const hour = now.getHours();
+  const minute = now.getMinutes();
+
+  const today = getTodayLocal();
+
+  if (hour === 0 && minute === 0) {
+    if (lastSaved === today) return;
+
+    const current = db.current;
+
+    if (current.status === "stopped") {
+      db.history = db.history.filter(h => h.date !== current.date);
+
+      db.history.push({
+        date: current.date,
+        number: current.number,
+        balls: db.balls.values
+      });
+
+      console.log("✅ SAVE HISTORY:", current.date);
     }
 
+    lastSaved = today;
     writeDB(db);
-  } catch (e) {
-    console.log("❌ checkAndUpdate error:", e);
   }
 }
 
-// 🔥 ลดโหลด (สำคัญมาก)
-setInterval(checkAndUpdate, 10000);
+setInterval(saveHistoryAtMidnight, 60000);
 
-// =====================
-// API
-// =====================
-
-app.get("/", (req, res) => {
-  res.send("API RUNNING");
-});
+/* =====================
+   API
+===================== */
 
 app.post("/api/admin/login", (req, res) => {
   const db = readDB();
   const { username, password } = req.body;
 
-  if (
-    username === db.admin.username &&
-    password === db.admin.password
-  ) {
+  if (username === db.admin.username && password === db.admin.password) {
     return res.json({ success: true });
   }
 
@@ -133,7 +203,15 @@ app.post("/api/admin/login", (req, res) => {
 });
 
 app.get("/api/lottery", (req, res) => {
-  res.json(readDB().current);
+  const db = readDB();
+  const today = db.current.date;
+  const s = db.schedule.find(x => x.date === today);
+
+  res.json({
+    ...db.current,
+    startTime: s?.startTime || "",
+    endTime: s?.endTime || ""
+  });
 });
 
 app.get("/api/history", (req, res) => {
@@ -144,33 +222,33 @@ app.get("/api/balls", (req, res) => {
   res.json(readDB().balls);
 });
 
-app.get("/api/schedule", (req, res) => {
-  res.json(readDB().schedule);
-});
-
+/* =====================
+   SAVE
+===================== */
 app.post("/api/admin/save-all", (req, res) => {
   const db = readDB();
-
   const { date, number, balls, startTime, endTime } = req.body;
 
-  db.schedule = db.schedule.filter((s) => s.date !== date);
+  if (!date || !number || !startTime || !endTime) {
+    return res.json({ success: false });
+  }
+
+  db.schedule = db.schedule.filter(x => x.date !== date);
 
   db.schedule.push({
     date,
     number,
     balls,
     startTime,
-    endTime,
+    endTime
   });
 
   writeDB(db);
 
-  res.json({ message: "saved" });
+  res.json({ success: true });
 });
 
-// =====================
-// 🚀 PORT FIX
-// =====================
+/* ===================== */
 const PORT = process.env.PORT || 5000;
 
 app.listen(PORT, () => {

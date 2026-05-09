@@ -1,46 +1,46 @@
 import { useState } from "react";
 import axios from "axios";
-import "./admin.css";
+import { useNavigate } from "react-router-dom";
+import "./login.css";
+
+const API =
+  window.location.hostname === "localhost"
+    ? "http://localhost:5000"
+    : "https://laovip-lotto.onrender.com";
 
 export default function Login() {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const navigate = useNavigate();
 
   const login = async () => {
-    try {
-      const res = await axios.post("http://localhost:5000/api/admin/login", {
-        username,
-        password
-      });
+    const res = await axios.post(API + "/api/admin/login", {
+      username,
+      password,
+    });
 
-      if (res.data.success) {
-        localStorage.setItem("admin", "true");
-
-        // ✅ ใช้ replace ดีกว่า
-        window.location.replace("/admin");
-      } else {
-        alert("ລ໋ອກອິນບໍ່ຖືກ");
-      }
-    } catch (err) {
-      alert("Server error");
-      console.log(err);
+    if (res.data.success) {
+      localStorage.setItem("admin", "true");
+      navigate("/admin");
+    } else {
+      alert("ລ໋ອກອິນບໍ່ຖືກ");
     }
   };
 
   return (
-    <div className="login-container">
-      <div className="login-box">
-        <h2>🔐 Admin Login</h2>
+    <div className="login-wrap">
+      <div className="login-card">
+        <h2>🔐 Admin Panel</h2>
 
         <input
           placeholder="Username"
-          onChange={e => setUsername(e.target.value)}
+          onChange={(e) => setUsername(e.target.value)}
         />
 
         <input
           type="password"
           placeholder="Password"
-          onChange={e => setPassword(e.target.value)}
+          onChange={(e) => setPassword(e.target.value)}
         />
 
         <button onClick={login}>Login</button>

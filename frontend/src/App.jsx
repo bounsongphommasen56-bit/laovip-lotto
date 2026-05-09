@@ -6,19 +6,27 @@ import Login from "./pages/Login";
 // 🔐 guard
 function PrivateRoute({ children }) {
   const isLogin = localStorage.getItem("admin");
-  return isLogin ? children : <Navigate to="/login" />;
+
+  // ถ้าไม่มี login → ไป login
+  if (!isLogin) {
+    return <Navigate to="/login" replace />;
+  }
+
+  return children;
 }
 
 export default function App() {
   return (
     <BrowserRouter>
       <Routes>
+
+        {/* 🏠 หน้าแรก */}
         <Route path="/" element={<Home />} />
 
         {/* 🔐 login */}
         <Route path="/login" element={<Login />} />
 
-        {/* 🔒 admin ต้อง login ก่อน */}
+        {/* 🔒 admin */}
         <Route
           path="/admin"
           element={
@@ -27,6 +35,10 @@ export default function App() {
             </PrivateRoute>
           }
         />
+
+        {/* ❌ กัน path มั่ว */}
+        <Route path="*" element={<Navigate to="/" />} />
+
       </Routes>
     </BrowserRouter>
   );
